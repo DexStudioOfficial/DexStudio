@@ -129,7 +129,7 @@ class AndroidIDEInitScriptPlugin : Plugin<Gradle> {
     } else {
       logger.info("Using local maven repository for classpath resolution...")
 
-      for (mavenLocalRepo in mavenLocalRepos.split(':')) {
+      for (mavenLocalRepo in mavenLocalRepos.split(File.pathSeparatorChar)) {
         if (mavenLocalRepo.isBlank()) {
           mavenLocal()
         } else {

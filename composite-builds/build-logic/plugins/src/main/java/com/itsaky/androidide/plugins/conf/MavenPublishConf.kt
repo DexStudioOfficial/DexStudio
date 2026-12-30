@@ -31,7 +31,7 @@ import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.tasks.Delete
 import org.gradle.api.tasks.testing.Test
 import org.gradle.kotlin.dsl.configure
-import org.gradle.kotlin.dsl.create
+import org.gradle.kotlin.dsl.register
 import org.gradle.kotlin.dsl.withType
 import java.io.File
 
@@ -103,7 +103,13 @@ fun Project.configureMavenPublish() {
 
     coordinates(project.group.toString(), project.name, project.publishingVersion)
     publishToMavenCentral(host = S01)
-    signAllPublications()
+
+    val hasSigningKey = !providers.gradleProperty("signingInMemoryKey").orNull.isNullOrBlank()
+      || !providers.environmentVariable("ORG_GRADLE_PROJECT_signingInMemoryKey").orNull.isNullOrBlank()
+      || !providers.gradleProperty("signing.secretKeyRingFile").orNull.isNullOrBlank()
+    if (hasSigningKey) {
+      signAllPublications()
+    }
 
     if (plugins.hasPlugin("com.android.library")) {
       configure(AndroidMultiVariantLibrary())
@@ -128,13 +134,13 @@ private fun Project.configureMavenLocal() {
     }
   }
 
-  tasks.create<Delete>("deleteBuildMavenLocal") {
+  val deleteBuildMavenLocal = tasks.register<Delete>("deleteBuildMavenLocal") {
     delete(mavenLocalPath)
   }
 
   if (project.path in projectsRequiringMavenLocalForTests) {
     tasks.withType<Test> {
-      dependsOn(tasks.getByName("publishAllPublicationsToBuildMavenLocalRepository"))
+      dependsOn(tasks.named("publishAllPublicationsToBuildMavenLocalRepository"))
       doFirst {
         val file = mavenLocalPath.get().file("repos.txt").asFile
         file.writeText(mavenLocalRepos.values.joinToString(separator = File.pathSeparator))
@@ -143,8 +149,8 @@ private fun Project.configureMavenLocal() {
   }
 
   afterEvaluate {
-    tasks.getByName("publishAllPublicationsToBuildMavenLocalRepository") {
-      dependsOn(tasks.getByName("deleteBuildMavenLocal"))
+    tasks.named("publishAllPublicationsToBuildMavenLocalRepository") {
+      dependsOn(deleteBuildMavenLocal)
     }
   }
 }

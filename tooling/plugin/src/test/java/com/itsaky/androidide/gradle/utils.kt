@@ -47,7 +47,7 @@ internal fun buildProject(
 
   val repositories = mavenLocal.readText()
 
-  for (repo in repositories.split(':')) {
+  for (repo in repositories.split(File.pathSeparatorChar)) {
     val file = File(repo)
     if (!(file.exists() && file.isDirectory)) {
       throw FileNotFoundException("Maven local repository does not exist : $repo")
@@ -85,7 +85,7 @@ internal fun writeInitScript(file: File, deps: List<File>) {
   val root = FileProvider.projectRoot().pathString
   val depsString = deps.filter { it.absolutePath.startsWith(root) }
     .joinToString(separator = System.lineSeparator()) {
-      "classpath files(\"${it}\")"
+      "classpath files(\"${it.absolutePath.replace('\\', '/')}\")"
     }
 
   file.bufferedWriter().use {
