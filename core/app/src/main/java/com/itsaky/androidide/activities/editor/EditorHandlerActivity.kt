@@ -60,6 +60,7 @@ import com.itsaky.androidide.utils.UniqueNameBuilder
 import com.itsaky.androidide.utils.flashSuccess
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -604,10 +605,20 @@ open class EditorHandlerActivity : ProjectHandlerActivity(), IEditorHandler {
 
   private fun notifyFilesUnsaved(unsavedEditors: List<CodeEditorView?>, invokeAfter: Runnable) {
     if (isDestroying) {
-      // Do not show unsaved files dialog if the activity is being destroyed
-      // TODO Use a service to save files and to avoid file content loss
+      // Do not show unsaved files dialog if the activity is being destroyed.
+      // Persist the content first, otherwise the unsaved changes would be lost.
       for (editor in unsavedEditors) {
-        editor?.markUnmodified()
+        if (editor == null) {
+          continue
+        }
+
+        try {
+          runBlocking { editor.save() }
+        } catch (e: Exception) {
+          log.error("Failed to save file {} while closing the editor", editor.file, e)
+        }
+
+        editor.markUnmodified()
       }
       invokeAfter.run()
       return

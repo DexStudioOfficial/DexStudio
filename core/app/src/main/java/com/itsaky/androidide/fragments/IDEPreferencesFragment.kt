@@ -21,6 +21,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.os.BundleCompat
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceGroup
 import com.google.android.material.transition.MaterialSharedAxis
@@ -50,8 +51,9 @@ class IDEPreferencesFragment : BasePreferenceFragment() {
       return
     }
 
-    @Suppress("DEPRECATION")
-    this.children = arguments?.getParcelableArrayList(EXTRA_CHILDREN) ?: emptyList()
+    this.children = arguments?.let {
+      BundleCompat.getParcelableArrayList(it, EXTRA_CHILDREN, IPreference::class.java)
+    } ?: emptyList()
 
     preferenceScreen.removeAll()
     addChildren(this.children, preferenceScreen)

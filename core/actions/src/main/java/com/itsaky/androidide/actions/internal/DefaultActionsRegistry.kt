@@ -74,7 +74,10 @@ class DefaultActionsRegistry : ActionsRegistry() {
 
   override fun registerAction(action: ActionItem): Boolean {
     val actions = getActions(action.location)
-    actions[action.id] = action
+    val older = actions.put(action.id, action)
+    if (older != null && older !== action) {
+      older.destroy()
+    }
     return true
   }
 
@@ -102,10 +105,11 @@ class DefaultActionsRegistry : ActionsRegistry() {
   }
 
   override fun findAction(location: ActionItem.Location, id: String): ActionItem? =
-    getActions(location)[id]
+    actions[location.id]?.get(id)
 
   override fun findAction(location: ActionItem.Location, itemId: Int): ActionItem? {
-    for (action in getActions(location)) {
+    val locationActions = actions[location.id] ?: return null
+    for (action in locationActions) {
       if (action.value.itemId == itemId) {
         return action.value
       }
@@ -172,7 +176,8 @@ class DefaultActionsRegistry : ActionsRegistry() {
 
     item.isEnabled = action.enabled
 
-    item.icon = action.icon?.apply {
+    // mutate() so that the color filter and alpha do not leak to other users of the same drawable
+    item.icon = action.icon?.mutate()?.apply {
       colorFilter = action.createColorFilter(data)
       alpha = if (action.enabled) 255 else 76
     }

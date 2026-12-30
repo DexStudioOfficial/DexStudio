@@ -46,44 +46,44 @@ import androidx.annotation.NonNull;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class FileUtil {
 
+  private static final Logger LOG = LoggerFactory.getLogger(FileUtil.class);
+
+  /**
+   * Reads the whole file as UTF-8 text.
+   *
+   * @return The content of the file, or an empty string if the file does not exist or could not be
+   *     read. Use {@link #readFileOrThrow(String)} to tell these cases apart.
+   */
   public static String readFile(String path) {
-    createNewFile(path);
-
-    StringBuilder sb = new StringBuilder();
-    FileReader fr = null;
     try {
-      fr = new FileReader(new File(path));
-
-      char[] buff = new char[1024];
-      int length = 0;
-
-      while ((length = fr.read(buff)) > 0) {
-        sb.append(new String(buff, 0, length));
-      }
+      return readFileOrThrow(path);
     } catch (IOException e) {
-      e.printStackTrace();
-    } finally {
-      if (fr != null) {
-        try {
-          fr.close();
-        } catch (Exception e) {
-          e.printStackTrace();
-        }
-      }
+      LOG.error("Unable to read file: {}", path, e);
+      return "";
     }
-
-    return sb.toString();
   }
 
+  /**
+   * Reads the whole file as UTF-8 text. Unlike {@link #readFile(String)}, this does not create the
+   * file and reports failures to the caller.
+   *
+   * @throws IOException If the file does not exist or could not be read.
+   */
+  public static String readFileOrThrow(String path) throws IOException {
+    return new String(Files.readAllBytes(new File(path).toPath()), StandardCharsets.UTF_8);
+  }
   private static void createNewFile(String path) {
     int lastSep = path.lastIndexOf(File.separator);
     if (lastSep > 0) {
@@ -112,32 +112,30 @@ public class FileUtil {
     return file.exists();
   }
 
+  /**
+   * Reads the file as a list of lines (UTF-8).
+   *
+   * @return The lines of the file, or an empty list if the file does not exist or could not be
+   *     read. Use {@link #readFileAsLineListOrThrow(String)} to tell these cases apart.
+   */
   public static List<String> readFileAsLineList(String path) {
-    createNewFile(path);
-    List<String> lines = new ArrayList<>();
-    FileReader fr = null;
     try {
-      fr = new FileReader(new File(path));
-      char[] buff = new char[1024];
-      int length = 0;
-      while ((length = fr.read(buff)) > 0) {
-        lines.add(new String(buff, 0, length));
-      }
+      return readFileAsLineListOrThrow(path);
     } catch (IOException e) {
-      e.printStackTrace();
-    } finally {
-      if (fr != null) {
-        try {
-          fr.close();
-        } catch (Exception e) {
-          e.printStackTrace();
-        }
-      }
+      LOG.error("Unable to read file: {}", path, e);
+      return new ArrayList<>();
     }
-
-    return lines;
   }
 
+  /**
+   * Reads the file as a list of lines (UTF-8). Does not create the file and reports failures to
+   * the caller.
+   *
+   * @throws IOException If the file does not exist or could not be read.
+   */
+  public static List<String> readFileAsLineListOrThrow(String path) throws IOException {
+    return new ArrayList<>(Files.readAllLines(new File(path).toPath(), StandardCharsets.UTF_8));
+  }
   public static void writeFile(String path, String str) {
     createNewFile(path);
 
