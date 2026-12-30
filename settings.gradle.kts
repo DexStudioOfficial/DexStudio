@@ -78,7 +78,14 @@ buildscript {
     mavenCentral()
   }
   dependencies {
-    classpath("com.mooltiverse.oss.nyx:gradle:2.5.2")
+    classpath("com.mooltiverse.oss.nyx:gradle:2.5.2") {
+      exclude(group = "org.bouncycastle", module = "bcprov-jdk15on")
+      exclude(group = "org.bouncycastle", module = "bcpkix-jdk15on")
+      exclude(group = "org.bouncycastle", module = "bcutil-jdk15on")
+    }
+    classpath("org.bouncycastle:bcprov-jdk18on:1.77")
+    classpath("org.bouncycastle:bcpkix-jdk18on:1.77")
+    classpath("org.bouncycastle:bcutil-jdk18on:1.77")
   }
 }
 
