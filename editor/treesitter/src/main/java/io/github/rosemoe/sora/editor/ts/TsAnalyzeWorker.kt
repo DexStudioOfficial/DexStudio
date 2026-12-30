@@ -31,15 +31,15 @@ import io.github.rosemoe.sora.lang.styling.CodeBlock
 import io.github.rosemoe.sora.lang.styling.Styles
 import io.github.rosemoe.sora.text.ContentReference
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.DelicateCoroutinesApi
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.newSingleThreadContext
 import org.slf4j.LoggerFactory
 import java.util.concurrent.CancellationException
+import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 
 /**
@@ -61,8 +61,10 @@ class TsAnalyzeWorker(
 
   var stylesReceiver: StyleReceiver? = null
 
-  @OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class)
-  private val analyzerContext = newSingleThreadContext("TsAnalyzeWorkerContext")
+  private val analyzerContext: ExecutorCoroutineDispatcher =
+    Executors.newSingleThreadExecutor { runnable ->
+      Thread(runnable, "TsAnalyzeWorkerContext")
+    }.asCoroutineDispatcher()
 
   private val analyzerScope = CoroutineScope(analyzerContext)
   private val messageChannel = LinkedBlockingQueue<Message<*>>()

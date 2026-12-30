@@ -86,6 +86,9 @@ subprojects {
     compilerOptions {
       jvmTarget.set(JvmTarget.fromTarget(BuildConfig.javaVersion.toString()))
       freeCompilerArgs.add("-Xstring-concat=inline")
+      if (!name.contains("kaptGenerateStubs", ignoreCase = true)) {
+        freeCompilerArgs.add("-Xconsistent-data-class-copy-visibility")
+      }
     }
   }
 }

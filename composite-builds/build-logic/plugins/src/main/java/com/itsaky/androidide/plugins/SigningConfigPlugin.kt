@@ -46,19 +46,22 @@ class SigningConfigPlugin : Plugin<Project> {
       downloadSigningKey()
 
       val signingKey = signingKey.get().asFile
-      if (!signingKey.exists()) {
-        logger.warn("Signing key not found. Debug signing will be used.")
-        return
-      }
-
-      // Create and apply the signing config
       extensions.getByType(BaseExtension::class.java).let { extension ->
+        if (!signingKey.exists()) {
+          logger.warn("Signing key not found. Debug signing will be used.")
+          val debugConfig = extension.signingConfigs.getByName("debug")
+          extension.buildTypes.forEach { buildType ->
+            buildType.signingConfig = debugConfig
+          }
+          return@let
+        }
+
         // Keystore credentials
         val alias = getEnvOrProp(KEY_ALIAS)
         val storePass = getEnvOrProp(KEY_STORE_PASS)
         val keyPass = getEnvOrProp(KEY_PASS)
 
-        if (alias != null && storePass != null && keyPass != null && signingKey.exists()) {
+        if (alias != null && storePass != null && keyPass != null) {
           val config = extension.signingConfigs.create("common") {
             storeFile = signingKey
             keyAlias = alias
@@ -71,9 +74,12 @@ class SigningConfigPlugin : Plugin<Project> {
           }
         } else {
           logger.warn(
-            "Signing info not configured. keystoreFile=$signingKey[exists=${signingKey.exists()}]"
+            "Signing info not configured. Debug signing will be used. keystoreFile=$signingKey[exists=${signingKey.exists()}]"
           )
-          null
+          val debugConfig = extension.signingConfigs.getByName("debug")
+          extension.buildTypes.forEach { buildType ->
+            buildType.signingConfig = debugConfig
+          }
         }
       }
     }

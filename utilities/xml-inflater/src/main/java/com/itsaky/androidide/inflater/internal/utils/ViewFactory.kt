@@ -53,9 +53,9 @@ object ViewFactory {
 
   fun generateLayoutParams(parent: ViewGroup): LayoutParams {
     return try {
-      var clazz: Class<in ViewGroup> = parent.javaClass
-      var method: Method?
-      while (true) {
+      var clazz: Class<*>? = parent.javaClass
+      var method: Method? = null
+      while (clazz != null) {
         try {
           method = clazz.getDeclaredMethod("generateDefaultLayoutParams")
           break
