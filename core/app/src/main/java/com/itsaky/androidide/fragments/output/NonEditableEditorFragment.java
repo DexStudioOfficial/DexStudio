@@ -21,6 +21,7 @@ import android.os.Bundle;
 import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import com.blankj.utilcode.util.ThreadUtils;
 import com.itsaky.androidide.R;
 import com.itsaky.androidide.databinding.FragmentNonEditableEditorBinding;
 import com.itsaky.androidide.editor.ui.IDEEditor;
@@ -85,13 +86,15 @@ public abstract class NonEditableEditorFragment extends
 
   @Override
   public void clearOutput() {
-    final var editor = getEditor();
-    if (editor == null) {
-      return;
-    }
+    ThreadUtils.runOnUiThread(() -> {
+      final var editor = getEditor();
+      if (editor == null) {
+        return;
+      }
 
-    // Editing CodeEditor's content is a synchronized operation
-    editor.getText().delete(0, editor.getText().length());
-    getEmptyStateViewModel().isEmpty().setValue(true);
+      // Editing CodeEditor's content is a synchronized operation
+      editor.getText().delete(0, editor.getText().length());
+      getEmptyStateViewModel().isEmpty().setValue(true);
+    });
   }
 }

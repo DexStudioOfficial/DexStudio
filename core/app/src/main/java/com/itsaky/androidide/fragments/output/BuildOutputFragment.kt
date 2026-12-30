@@ -40,19 +40,22 @@ class BuildOutputFragment : NonEditableEditorFragment() {
   }
   
   fun appendOutput(output: String?) {
-    if (editor == null) {
-      unsavedLines.add(output)
+    if (output == null) {
       return
     }
     ThreadUtils.runOnUiThread {
-      val message = if (output == null || output.endsWith("\n")) {
+      val currentEditor = editor
+      if (currentEditor == null) {
+        unsavedLines.add(output)
+        return@runOnUiThread
+      }
+      val message = if (output.endsWith("\n")) {
         output
       } else {
         "${output}\n"
       }
-      editor!!.append(message).also {
-        emptyStateViewModel.isEmpty.value = false
-      }
+      currentEditor.append(message)
+      emptyStateViewModel.isEmpty.value = false
     }
   }
 }

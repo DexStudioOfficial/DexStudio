@@ -25,6 +25,7 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.collection.MutableIntList
 import com.itsaky.androidide.editor.BuildConfig
+import io.github.rosemoe.sora.graphics.CharPosDesc
 import io.github.rosemoe.sora.lang.styling.CodeBlock
 import io.github.rosemoe.sora.lang.styling.Spans
 import io.github.rosemoe.sora.text.ContentLine
@@ -40,8 +41,8 @@ import io.github.rosemoe.sora.widget.EditorRenderer
  */
 class TracingEditorRenderer(
   private val enabled: Boolean = BuildConfig.DEBUG,
-  editor: CodeEditor
-) : EditorRenderer(editor) {
+  private val codeEditor: CodeEditor
+) : EditorRenderer(codeEditor) {
 
   override fun draw(canvas: Canvas) = trace("draw") {
     super.draw(canvas)
@@ -60,6 +61,44 @@ class TracingEditorRenderer(
 
   override fun drawView(canvas: Canvas?) = trace("drawView") {
     super.drawView(canvas)
+  }
+
+  override fun findDesiredVisibleChar(
+    target: Float,
+    line: Int,
+    start: Int,
+    end: Int,
+    contextStart: Int,
+    forRightEdge: Boolean
+  ): Long {
+    val text = codeEditor.text
+    if (line < 0 || line >= text.lineCount) {
+      return CharPosDesc.make(0, 0f)
+    }
+
+    val lineLength = text.getColumnCount(line)
+    val safeEnd = end.coerceIn(0, lineLength)
+    val safeStart = start.coerceIn(0, safeEnd)
+    val safeContextStart = contextStart.coerceIn(0, safeStart)
+
+    val item = codeEditor.renderContext.cache.queryMeasureCache(line)
+    if (item != null) {
+      val widths = item.widths
+      if (widths != null && widths.size <= safeEnd) {
+        item.widths = null
+        item.updateTimestamp = 0L
+        buildMeasureCacheForLines(line, line, timestamp, false)
+      }
+    }
+
+    return super.findDesiredVisibleChar(
+      target,
+      line,
+      safeStart,
+      safeEnd,
+      safeContextStart,
+      forRightEdge
+    )
   }
 
   override fun drawUserGutterBackground(canvas: Canvas?, right: Int) =

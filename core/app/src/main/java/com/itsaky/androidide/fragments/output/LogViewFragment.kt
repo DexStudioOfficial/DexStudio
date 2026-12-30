@@ -94,30 +94,41 @@ abstract class LogViewFragment :
   private val logHandler = Handler(Looper.getMainLooper())
   private val logRunnable = object : Runnable {
     override fun run() {
+      val textToAppend: String
+      val hasMore: Boolean
       cacheLock.withLock {
         if (cacheLineTrack.size == MAX_LINE_COUNT) {
-          cache.delete(0, cacheLineTrack.poll()!!)
+          val trimEnd = cacheLineTrack.poll() ?: 0
+          if (trimEnd in 1..cache.length) {
+            cache.delete(0, trimEnd)
+          }
         }
 
         cacheLineTrack.clear()
 
         if (cache.length < MAX_CHUNK_SIZE) {
-          append(cache)
+          textToAppend = cache.toString()
           cache.clear()
         } else {
           // Append the lines in chunks to avoid UI lags
           val length = min(cache.length, MAX_CHUNK_SIZE)
-          append(cache.subSequence(0, length))
+          textToAppend = cache.substring(0, length)
           cache.delete(0, length)
         }
 
-        if (cache.isNotEmpty()) {
-          // if we still have data left to append, resechedule this
+        hasMore = cache.isNotEmpty()
+        if (hasMore) {
+          // if we still have data left to append, reschedule this
           logHandler.removeCallbacks(this)
           logHandler.postDelayed(this, LOG_DELAY)
-        } else {
-          trimLinesAtStart()
         }
+      }
+
+      if (textToAppend.isNotEmpty()) {
+        append(textToAppend)
+      }
+      if (!hasMore) {
+        trimLinesAtStart()
       }
     }
   }
@@ -136,42 +147,47 @@ abstract class LogViewFragment :
   }
 
   protected fun appendLine(line: String) {
-    var lineStr = line
-    if (!lineStr.endsWith("\n")) {
-      lineStr += "\n"
-    }
+    val lineStr = if (line.endsWith("\n")) line else "$line\n"
 
-    if (isTrimming.get() || cache.isNotEmpty() || System.currentTimeMillis() - lastLog <= LOG_FREQUENCY) {
-      cacheLock.withLock {
+    val shouldBuffer = cacheLock.withLock {
+      val now = System.currentTimeMillis()
+      if (isTrimming.get() || cache.isNotEmpty() || now - lastLog <= LOG_FREQUENCY) {
         logHandler.removeCallbacks(logRunnable)
 
         // If the log lines are too frequent, cache the lines to log them later at once
         cache.append(lineStr)
         logHandler.postDelayed(logRunnable, LOG_DELAY)
 
-        lastLog = System.currentTimeMillis()
+        lastLog = now
 
         val length = cache.length + 1
         if (!cacheLineTrack.offer(length)) {
           cacheLineTrack.poll()
           cacheLineTrack.offer(length)
         }
+        true
+      } else {
+        lastLog = now
+        false
       }
-      return
     }
 
-    lastLog = System.currentTimeMillis()
+    if (shouldBuffer) {
+      return
+    }
 
     append(lineStr)
     trimLinesAtStart()
   }
 
   private fun append(chars: CharSequence?) {
-    chars?.let {
-      ThreadUtils.runOnUiThread {
-        _binding?.editor?.append(chars)?.also {
-          emptyStateViewModel.isEmpty.value = false
-        }
+    if (chars.isNullOrEmpty()) {
+      return
+    }
+    val text = chars.toString()
+    ThreadUtils.runOnUiThread {
+      _binding?.editor?.append(text)?.also {
+        emptyStateViewModel.isEmpty.value = false
       }
     }
   }

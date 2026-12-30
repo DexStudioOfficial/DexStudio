@@ -27,6 +27,7 @@ import android.view.inputmethod.EditorInfo
 import androidx.annotation.StringRes
 import com.blankj.utilcode.util.FileUtils
 import com.blankj.utilcode.util.SizeUtils
+import com.itsaky.androidide.editor.BuildConfig
 import com.itsaky.androidide.editor.R.string
 import com.itsaky.androidide.editor.adapters.CompletionListAdapter
 import com.itsaky.androidide.editor.api.IEditor
@@ -77,6 +78,7 @@ import io.github.rosemoe.sora.event.SelectionChangeEvent
 import io.github.rosemoe.sora.lang.EmptyLanguage
 import io.github.rosemoe.sora.lang.Language
 import io.github.rosemoe.sora.widget.CodeEditor
+import io.github.rosemoe.sora.widget.EditorRenderer
 import io.github.rosemoe.sora.widget.EditorSearcher
 import io.github.rosemoe.sora.widget.IDEEditorSearcher
 import io.github.rosemoe.sora.widget.component.EditorAutoCompletion
@@ -117,6 +119,10 @@ open class IDEEditor @JvmOverloads constructor(
   private var _diagnosticWindow: DiagnosticWindow? = null
   private var fileVersion = 0
   internal var isModified = false
+
+  override fun onCreateRenderer(): EditorRenderer {
+    return TracingEditorRenderer(enabled = BuildConfig.DEBUG, codeEditor = this)
+  }
 
   private val selectionChangeHandler = Handler(Looper.getMainLooper())
   private var selectionChangeRunner: Runnable? = Runnable {
