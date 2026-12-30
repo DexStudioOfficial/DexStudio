@@ -22,7 +22,9 @@ import android.graphics.ColorFilter
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import androidx.core.content.ContextCompat
+import com.blankj.utilcode.util.ActivityUtils
 import com.itsaky.androidide.R.string
+import com.itsaky.androidide.activities.editor.BaseEditorActivity
 import com.itsaky.androidide.actions.ActionData
 import com.itsaky.androidide.actions.BaseBuildAction
 import com.itsaky.androidide.actions.getContext
@@ -156,18 +158,25 @@ class QuickRunWithCancellationAction(context: Context, override val order: Int) 
     actionScope.launch(Dispatchers.Default) {
       activity.saveAllResult()
 
-      val result = withContext(Dispatchers.IO) {
-        buildService.executeTasks(taskName).get()
+      val future = withContext(Dispatchers.IO) {
+        buildService.executeTasks(taskName)
       }
 
-      log.debug("Task execution result: {}", result)
+      future.whenCompleteAsync { result, error ->
+        if (error != null) {
+          log.error("Failed to run '{}'", taskName, error)
+          return@whenCompleteAsync
+        }
 
-      if (result?.isSuccessful != true) {
-        log.error("Tasks failed to execute: '{}'", taskName)
-        return@launch
+        log.debug("Task execution result: {}", result)
+
+        if (result?.isSuccessful != true) {
+          log.error("Tasks failed to execute: '{}'", taskName)
+          return@whenCompleteAsync
+        }
+
+        handleResult(data, result, module, variant)
       }
-
-      handleResult(data, result, module, variant)
     }.invokeOnCompletion { error ->
       if (error != null) {
         log.error("Failed to run '{}'", taskName, error)
@@ -241,8 +250,13 @@ class QuickRunWithCancellationAction(context: Context, override val order: Int) 
   }
 
   private fun install(data: ActionData, apk: File) {
+    val rawActivity = data.getActivity()
     val activity =
-      data.getActivity()
+      if (rawActivity != null && !rawActivity.isDestroyed && !rawActivity.isFinishing) {
+        rawActivity
+      } else {
+        ActivityUtils.getTopActivity() as? BaseEditorActivity
+      }
         ?: run {
           log.error("Cannot install APK. Unable to get activity instance.")
           return

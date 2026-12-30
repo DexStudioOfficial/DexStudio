@@ -83,8 +83,15 @@ class GradleBuildService : Service(), BuildService, IToolingApiClient,
 
   private var mBinder: GradleServiceBinder? = null
   private var isToolingServerStarted = false
+  @Volatile
   override var isBuildInProgress = false
     private set
+
+  @Volatile
+  internal var activeInitFuture: CompletableFuture<InitializeResult>? = null
+    private set
+
+  private val buildLock = Any()
 
   /**
    * We do not provide direct access to GradleBuildService instance to the Tooling API launcher as
@@ -371,13 +378,13 @@ class GradleBuildService : Service(), BuildService, IToolingApiClient,
     params: InitializeProjectParams): CompletableFuture<InitializeResult> {
     checkServerStarted()
     Objects.requireNonNull(params)
-    return performBuildTasks(server!!.initialize(params))
+    return performBuildTasks(isInitialization = true) { server!!.initialize(params) }
   }
 
   override fun executeTasks(vararg tasks: String): CompletableFuture<TaskExecutionResult> {
     checkServerStarted()
     val message = TaskExecutionMessage(listOf(*tasks))
-    return performBuildTasks(server!!.executeTasks(message))
+    return performBuildTasks { server!!.executeTasks(message) }
   }
 
   override fun cancelCurrentBuild(): CompletableFuture<BuildCancellationRequestResult> {
@@ -385,24 +392,43 @@ class GradleBuildService : Service(), BuildService, IToolingApiClient,
     return server!!.cancelCurrentBuild()
   }
 
-  private fun <T> performBuildTasks(future: CompletableFuture<T>): CompletableFuture<T> {
-    return CompletableFuture.runAsync(this::onPrepareBuildRequest).handleAsync { _, _ ->
-      try {
-        return@handleAsync future.get()
-      } catch (e: Throwable) {
-        throw CompletionException(e)
-      }
-    }.handle(this::markBuildAsFinished)
-  }
-
-  private fun onPrepareBuildRequest() {
+  private fun <T> performBuildTasks(
+    isInitialization: Boolean = false,
+    taskSupplier: () -> CompletableFuture<T>
+  ): CompletableFuture<T> {
     checkServerStarted()
-    ensureTmpdir()
-    if (isBuildInProgress) {
-      logBuildInProgress()
-      throw BuildInProgressException()
+    val resultFuture = CompletableFuture<T>()
+    synchronized(buildLock) {
+      if (isBuildInProgress) {
+        logBuildInProgress()
+        resultFuture.completeExceptionally(BuildInProgressException())
+        return resultFuture
+      }
+      isBuildInProgress = true
+      if (isInitialization) {
+        @Suppress("UNCHECKED_CAST")
+        activeInitFuture = resultFuture as CompletableFuture<InitializeResult>
+      }
     }
-    isBuildInProgress = true
+
+    CompletableFuture.runAsync {
+      try {
+        ensureTmpdir()
+        val result = taskSupplier().get()
+        resultFuture.complete(result)
+      } catch (e: Throwable) {
+        resultFuture.completeExceptionally(CompletionException(e))
+      } finally {
+        synchronized(buildLock) {
+          isBuildInProgress = false
+          if (isInitialization && activeInitFuture === resultFuture) {
+            activeInitFuture = null
+          }
+        }
+      }
+    }
+
+    return resultFuture
   }
 
   @Throws(ToolingServerNotStartedException::class)
@@ -418,12 +444,6 @@ class GradleBuildService : Service(), BuildService, IToolingApiClient,
 
   private fun logBuildInProgress() {
     log.warn("A build is already in progress!")
-  }
-
-  @Suppress("UNUSED_PARAMETER")
-  private fun <T> markBuildAsFinished(result: T, throwable: Throwable?): T {
-    isBuildInProgress = false
-    return result
   }
 
   internal fun startToolingServer(listener: OnServerStartListener?) {

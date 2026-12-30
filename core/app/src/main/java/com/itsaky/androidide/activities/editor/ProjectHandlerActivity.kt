@@ -42,6 +42,7 @@ import com.itsaky.androidide.preferences.internal.GeneralPreferences
 import com.itsaky.androidide.projects.GradleProject
 import com.itsaky.androidide.projects.builder.BuildService
 import com.itsaky.androidide.projects.internal.ProjectManagerImpl
+import com.itsaky.androidide.services.builder.BuildInProgressException
 import com.itsaky.androidide.services.builder.GradleBuildService
 import com.itsaky.androidide.services.builder.GradleBuildServiceConnnection
 import com.itsaky.androidide.services.builder.gradleDistributionParams
@@ -151,8 +152,10 @@ abstract class ProjectHandlerActivity : BaseEditorActivity() {
 
   override fun onSaveInstanceState(outState: Bundle) {
     super.onSaveInstanceState(outState)
+    val manager = ProjectManagerImpl.getInstance()
+    val alreadyInitialized = manager.projectInitialized && manager.cachedInitResult != null
     outState.apply {
-      putBoolean(STATE_KEY_SHOULD_INITIALIZE, !editorViewModel.isInitializing)
+      putBoolean(STATE_KEY_SHOULD_INITIALIZE, !alreadyInitialized && !editorViewModel.isInitializing)
       putBoolean(STATE_KEY_FROM_SAVED_INSTANACE, true)
     }
   }
@@ -260,6 +263,8 @@ abstract class ProjectHandlerActivity : BaseEditorActivity() {
   }
 
   fun startServices() {
+    initLspClient()
+
     val service = Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE) as GradleBuildService?
     if (editorViewModel.isBoundToBuildSerice && service != null) {
       log.info("Reusing already started Gradle build service")
@@ -282,8 +287,6 @@ abstract class ProjectHandlerActivity : BaseEditorActivity() {
     } else {
       log.error("Gradle build service doesn't exist or the IDE is not allowed to access it.")
     }
-
-    initLspClient()
   }
 
   /**
@@ -362,17 +365,11 @@ abstract class ProjectHandlerActivity : BaseEditorActivity() {
       return
     }
 
+    val fromSavedInstance = this.isFromSavedInstance
+    this.isFromSavedInstance = false
+
     val initialized = manager.projectInitialized && manager.cachedInitResult != null
     log.debug("Is project initialized: {}", initialized)
-    // When returning after a configuration change between the initialization process,
-    // we do not want to start another project initialization
-    if (isFromSavedInstance && initialized && !shouldInitialize) {
-      log.debug("Skipping init process because initialized && !wasInitializing")
-      return
-    }
-
-    //noinspection ConstantConditions
-    ThreadUtils.runOnUiThread { preProjectInit() }
 
     val buildService = Lookup.getDefault().lookup(BuildService.KEY_BUILD_SERVICE)
     if (buildService == null) {
@@ -380,27 +377,75 @@ abstract class ProjectHandlerActivity : BaseEditorActivity() {
       return
     }
 
+    val gradleBuildService = buildService as? GradleBuildService
+    val inFlightInit = gradleBuildService?.activeInitFuture?.takeIf { !it.isDone }
+
+    // Returning from a configuration change (e.g. theme / UI mode switch):
+    // never interrupt an ongoing build or trigger a redundant project initialization.
+    if (fromSavedInstance) {
+      if (inFlightInit != null) {
+        log.debug("Re-attaching to in-flight project initialization after configuration change")
+        ThreadUtils.runOnUiThread { preProjectInit() }
+        attachInitializationFuture(inFlightInit)
+        return
+      }
+
+      if (buildService.isBuildInProgress) {
+        log.debug("Skipping project initialization after configuration change because a build is in progress")
+        ThreadUtils.runOnUiThread {
+          editorViewModel.isBuildInProgress = true
+          initialSetup()
+        }
+        return
+      }
+
+      if (initialized && !shouldInitialize) {
+        log.debug("Skipping init process because project is already initialized")
+        ThreadUtils.runOnUiThread { initialSetup() }
+        return
+      }
+    }
+
     if (!buildService.isToolingServerStarted()) {
       flashError(string.msg_tooling_server_unavailable)
       return
     }
 
-    this.initializingFuture =
-      if (shouldInitialize || (!isFromSavedInstance && !initialized)) {
-        log.debug("Sending init request to tooling server..")
-        buildService.initializeProject(createProjectInitParams(projectDir, buildVariants))
+    if (buildService.isBuildInProgress) {
+      if (inFlightInit != null) {
+        log.debug("Re-attaching to already running project initialization")
+        ThreadUtils.runOnUiThread { preProjectInit() }
+        attachInitializationFuture(inFlightInit)
       } else {
-        // The project initialization was in progress before the configuration change
-        // In this case, we should not start another project initialization
-        log.debug("Using cached initialize result as the project is already initialized")
-        CompletableFuture.supplyAsync {
-          log.warn("GradleProject has already been initialized. Skipping initialization process.")
-          manager.cachedInitResult
-        }
+        log.warn("Cannot initialize project while another Gradle build is in progress")
+      }
+      return
+    }
+
+    //noinspection ConstantConditions
+    ThreadUtils.runOnUiThread { preProjectInit() }
+
+    log.debug("Sending init request to tooling server..")
+    val future = buildService.initializeProject(createProjectInitParams(projectDir, buildVariants))
+    attachInitializationFuture(future)
+  }
+
+  private fun attachInitializationFuture(future: CompletableFuture<out InitializeResult?>) {
+    this.initializingFuture = future
+    future.whenCompleteAsync { result, error ->
+      releaseServerListener()
+
+      if (isDestroyed || isFinishing) {
+        return@whenCompleteAsync
       }
 
-    this.initializingFuture!!.whenCompleteAsync { result, error ->
-      releaseServerListener()
+      if (isBuildInProgressError(error)) {
+        log.warn("Ignoring concurrent project initialization request while a build is in progress")
+        ThreadUtils.runOnUiThread {
+          editorViewModel.isInitializing = false
+        }
+        return@whenCompleteAsync
+      }
 
       if (result == null || !result.isSuccessful || error != null) {
         if (!CancelChecker.isCancelled(error)) {
@@ -415,6 +460,17 @@ abstract class ProjectHandlerActivity : BaseEditorActivity() {
 
       onProjectInitialized(result)
     }
+  }
+
+  private fun isBuildInProgressError(error: Throwable?): Boolean {
+    var current = error
+    while (current != null) {
+      if (current is BuildInProgressException) {
+        return true
+      }
+      current = current.cause
+    }
+    return false
   }
 
   private fun createProjectInitParams(
@@ -482,6 +538,7 @@ abstract class ProjectHandlerActivity : BaseEditorActivity() {
         initializeProject()
       }
     } else {
+      editorViewModel.isBuildInProgress = service.isBuildInProgress
       initializeProject()
     }
   }
