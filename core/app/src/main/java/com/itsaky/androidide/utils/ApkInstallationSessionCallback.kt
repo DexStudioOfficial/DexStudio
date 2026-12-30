@@ -50,9 +50,6 @@ class ApkInstallationSessionCallback(private var activity: BaseEditorActivity?) 
     activity?._binding?.content?.apply {
       bottomSheet.showChild(EditorBottomSheet.CHILD_HEADER)
       bottomSheet.setActionProgress(0)
-      if (!success) {
-        activity?.flashError(string.title_installation_failed)
-      }
 
       activity?.let {
         it.installationCallback?.destroy()

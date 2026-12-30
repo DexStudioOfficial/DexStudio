@@ -234,7 +234,7 @@ class EditorViewModel : ViewModel() {
       viewModelScope.launch(Dispatchers.IO) {
         val cache = try {
           val cacheFile = getOpenedFilesCache(false)
-          if (cacheFile.exists() && cacheFile.length() > 0L) {
+          if (cacheFile != null && cacheFile.exists() && cacheFile.length() > 0L) {
             cacheFile.bufferedReader().use(OpenedFilesCache::parse)
           } else null
         } catch (err: IOException) {
@@ -261,36 +261,49 @@ class EditorViewModel : ViewModel() {
   }
 
   fun writeOpenedFiles(cache: OpenedFilesCache?) {
+    val projectDir = runCatching { IProjectManager.getInstance().projectDir }.getOrNull() ?: return
     viewModelScope.launch(Dispatchers.IO) {
-      val file = getOpenedFilesCache(true)
+      try {
+        val file = getOpenedFilesCache(projectDir, forWrite = true)
 
-      if (cache == null) {
-        file.delete()
-        return@launch
+        if (cache == null) {
+          file.delete()
+          return@launch
+        }
+
+        val gson = GsonBuilder().setPrettyPrinting().create()
+        val string = gson.toJson(cache)
+        file.createNewFile()
+        file.writeText(string)
+      } catch (err: IOException) {
+        ILogger.ROOT.error("[EditorViewModel] Failed to write opened files cache", err)
       }
-
-      val gson = GsonBuilder().setPrettyPrinting().create()
-      val string = gson.toJson(cache)
-      file.createNewFile()
-      file.writeText(string)
     }.also { job ->
       handleOpenedFilesCacheJobCompletion(job, "write")
     }
   }
 
   @PublishedApi
-  internal fun getOpenedFilesCache(forWrite: Boolean = false): File {
-    var file = Environment.getProjectCacheDir(IProjectManager.getInstance().projectDir)
+  internal fun getOpenedFilesCache(forWrite: Boolean = false): File? {
+    val projectDir = runCatching { IProjectManager.getInstance().projectDir }.getOrNull()
+      ?: return null
+    return getOpenedFilesCache(projectDir, forWrite)
+  }
+
+  private fun getOpenedFilesCache(projectDir: File, forWrite: Boolean = false): File {
+    var file = Environment.getProjectCacheDir(projectDir)
     file = File(file, "editor/openedFiles.json")
     if (file.exists() && forWrite) {
       FileUtils.rename(file, "${file.name}.bak")
     }
 
-    if (file.parentFile?.exists() == false) {
-      file.parentFile?.mkdirs()
-    }
+    if (forWrite) {
+      if (file.parentFile?.exists() == false) {
+        file.parentFile?.mkdirs()
+      }
 
-    file.createNewFile()
+      file.createNewFile()
+    }
 
     return file
   }

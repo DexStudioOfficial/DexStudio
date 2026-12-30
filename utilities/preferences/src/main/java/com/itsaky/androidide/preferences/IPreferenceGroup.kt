@@ -33,7 +33,10 @@ abstract class IPreferenceGroup : BasePreference() {
 
   /** Adds the given preference to the preferences list. */
   fun addPreference(preference: IPreference) {
-    (children as MutableList).add(preference)
+    val list = children as MutableList
+    if (list.none { it.key == preference.key }) {
+      list.add(preference)
+    }
   }
 
   /** Removes the given preference. */

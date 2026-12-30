@@ -223,7 +223,11 @@ public class ToolsManager {
     }
 
     final var existing = FilesKt.readText(initScript, StandardCharsets.UTF_8);
-    if (existing.contains("latest.integration") || existing.contains("s01.oss.sonatype.org")) {
+    if (existing.contains("latest.integration")
+        || existing.contains("s01.oss.sonatype.org")
+        || (!existing.contains("dexstudio.autoSignUnsigned")
+            && existing.trim().endsWith(
+                "apply plugin: com.itsaky.androidide.gradle.AndroidIDEInitScriptPlugin"))) {
       FilesKt.writeText(initScript, contents, StandardCharsets.UTF_8);
     }
   }

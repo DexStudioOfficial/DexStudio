@@ -18,28 +18,45 @@
 package com.itsaky.androidide.preferences
 
 import android.content.Intent
+import androidx.preference.Preference
 import com.itsaky.androidide.activities.AboutActivity
 import com.itsaky.androidide.app.IDEApplication
 import com.itsaky.androidide.resources.R
+import kotlinx.parcelize.Parcelize
 
 private const val KEY_CHANGELOG = "idepref_changelog"
 private const val KEY_ABOUT = "idepref_about"
 
-val changelog =
-  SimpleClickablePreference(
-    key = KEY_CHANGELOG,
-    title = R.string.pref_changelog,
-    summary = R.string.idepref_changelog_summary
-  ) {
+@Parcelize
+class ChangelogPreference(
+  override val key: String = KEY_CHANGELOG,
+  override val title: Int = R.string.pref_changelog,
+  override val summary: Int? = R.string.idepref_changelog_summary,
+  override val icon: Int? = null
+) : SimplePreference() {
+
+  override fun onPreferenceClick(preference: Preference): Boolean {
     IDEApplication.instance.showChangelog()
-    true
+    return true
   }
-val about =
-  SimpleClickablePreference(
-    key = KEY_ABOUT,
-    title = R.string.idepref_about_title,
-    summary = R.string.idepref_about_summary
-  ) {
-    it.context.startActivity(Intent(it.context, AboutActivity::class.java))
-    true
+}
+
+@Parcelize
+class AboutPreference(
+  override val key: String = KEY_ABOUT,
+  override val title: Int = R.string.idepref_about_title,
+  override val summary: Int? = R.string.idepref_about_summary,
+  override val icon: Int? = null
+) : SimplePreference() {
+
+  override fun onPreferenceClick(preference: Preference): Boolean {
+    preference.context.startActivity(Intent(preference.context, AboutActivity::class.java))
+    return true
   }
+}
+
+val changelog: IPreference
+  get() = ChangelogPreference()
+
+val about: IPreference
+  get() = AboutPreference()

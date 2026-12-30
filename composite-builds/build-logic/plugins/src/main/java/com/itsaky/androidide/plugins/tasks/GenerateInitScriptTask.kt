@@ -64,6 +64,50 @@ abstract class GenerateInitScriptTask : DefaultTask() {
       }
       
       apply plugin: com.itsaky.androidide.gradle.AndroidIDEInitScriptPlugin
+
+      // DexStudio: fall back to debug signingConfig for unsigned Android application build types
+      // (e.g. release without a custom keystore) so built APKs can be installed directly on device.
+      // Pass -Pdexstudio.autoSignUnsigned=false to disable this behavior.
+      gradle.allprojects { proj ->
+          proj.plugins.withId('com.android.application') {
+              if (proj.findProperty('dexstudio.autoSignUnsigned')?.toString() == 'false') {
+                  return
+              }
+              try {
+                  def androidComponents = proj.extensions.findByName('androidComponents')
+                  if (androidComponents == null) {
+                      return
+                  }
+                  def configureSigning = { extension ->
+                      try {
+                          def debugSigning = extension.signingConfigs.findByName('debug')
+                          if (debugSigning == null) {
+                              return
+                          }
+                          def hasDefaultOrFlavorSigning = extension.defaultConfig.signingConfig != null ||
+                              extension.productFlavors.any { it.signingConfig != null }
+                          if (hasDefaultOrFlavorSigning) {
+                              return
+                          }
+                          extension.buildTypes.each { buildType ->
+                              if (buildType.signingConfig == null) {
+                                  buildType.signingConfig = debugSigning
+                              }
+                          }
+                      } catch (Throwable t) {
+                          proj.logger.warn('DexStudio: failed to apply fallback signingConfig for ' + proj.path, t)
+                      }
+                  } as org.gradle.api.Action
+                  try {
+                      androidComponents.finalizeDsl(configureSigning)
+                  } catch (MissingMethodException ignored) {
+                      androidComponents.finalizeDSl(configureSigning)
+                  }
+              } catch (Throwable t) {
+                  proj.logger.warn('DexStudio: failed to register fallback signingConfig hook for ' + proj.path, t)
+              }
+          }
+      }
     """
           .trimIndent()
       )

@@ -68,7 +68,7 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = true
+            isMinifyEnabled = true${releaseSigningConfigKts()}
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -112,7 +112,7 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled true
+            minifyEnabled true${releaseSigningConfigGroovy()}
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
@@ -177,6 +177,16 @@ tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
   }
 }
 """
+}
+
+private fun AndroidModuleTemplateBuilder.releaseSigningConfigKts(): String {
+  return if (data.type == ModuleType.AndroidLibrary) ""
+  else "\n            signingConfig = signingConfigs.getByName(\"debug\")"
+}
+
+private fun AndroidModuleTemplateBuilder.releaseSigningConfigGroovy(): String {
+  return if (data.type == ModuleType.AndroidLibrary) ""
+  else "\n            signingConfig signingConfigs.debug"
 }
 
 private fun AndroidModuleTemplateBuilder.ktPlugin(): String {

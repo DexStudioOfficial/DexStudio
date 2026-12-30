@@ -22,6 +22,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
 import android.content.pm.PackageInstaller
+import com.itsaky.androidide.R.string
 import com.itsaky.androidide.services.InstallationResultReceiver
 import org.slf4j.LoggerFactory
 
@@ -94,6 +95,12 @@ object InstallationResultHandler {
       PackageInstaller.STATUS_FAILURE_INVALID,
       PackageInstaller.STATUS_FAILURE_STORAGE -> {
         log.error("Package installation failed with status code {} and message {}", status, message)
+        val reason = message?.lineSequence()?.firstOrNull()?.trim()
+        if (!reason.isNullOrEmpty()) {
+          flashError("${context.getString(string.title_installation_failed)}: $reason")
+        } else {
+          flashError(string.title_installation_failed)
+        }
         null
       }
 
