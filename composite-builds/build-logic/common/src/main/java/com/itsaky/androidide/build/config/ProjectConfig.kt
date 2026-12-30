@@ -61,7 +61,7 @@ val Project.simpleVersionName: String
     }
 
     val version = rootProject.version.toString()
-    val regex = Regex("^v\\d+\\.?\\d+\\.?\\d+-\\w+")
+    val regex = Regex("^v\\d+\\.?\\d+\\.?\\d+(-\\w+)?")
 
     val simpleVersion = regex.find(version)?.value?.substring(1)?.also {
       if (shouldPrintVersionName) {
@@ -122,13 +122,11 @@ val Project.publishingVersion: String
   }
 
 /**
- * The version name which is used to download the artifacts at runtime.
- *
- * The value varies based on the following cases :
- * - For CI and F-Droid builds: same as [publishingVersion].
- * - For local builds: `latest.integration` to make sure that Gradle downloads the latest snapshots.
+ * The version name of the published Gradle plugin and logsender artifacts downloaded at runtime
+ * from Maven Central. Pinned to the latest published Maven Central artifact version so DexStudio's
+ * own app version (e.g. `v1.0.0`) can evolve independently until custom artifacts are published.
  */
 val Project.downloadVersion: String
   get() {
-    return publishingVersion
+    return "2.7.1-beta"
   }
