@@ -22,7 +22,7 @@ import org.gradle.api.logging.Logger
 import java.io.File
 import java.math.BigInteger
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 import java.security.DigestInputStream
 import java.security.MessageDigest
 
@@ -69,7 +69,7 @@ object DownloadUtils {
 
     file.parentFile.mkdirs()
 
-    val connection = URL(remoteUrl).openConnection() as HttpURLConnection
+    val connection = URI.create(remoteUrl).toURL().openConnection() as HttpURLConnection
     connection.instanceFollowRedirects = true
 
     file.outputStream().buffered().use { out ->

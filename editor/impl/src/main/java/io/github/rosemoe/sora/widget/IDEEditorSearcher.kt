@@ -49,6 +49,13 @@ open class IDEEditorSearcher(editor: IDEEditor) : EditorSearcher(editor) {
     super.replaceAll(replacement, whenFinished)
   }
 
+  override fun replaceCurrentMatch(replacement: String) {
+    markSearching()
+    super.replaceCurrentMatch(replacement)
+  }
+
+  @Deprecated("Use replaceCurrentMatch instead", ReplaceWith("replaceCurrentMatch(replacement)"))
+  @Suppress("DEPRECATION")
   override fun replaceThis(replacement: String) {
     markSearching()
     super.replaceThis(replacement)

@@ -52,11 +52,10 @@ import io.github.rosemoe.sora.widget.CodeEditor
 import io.github.rosemoe.sora.widget.component.Magnifier
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.ExecutorCoroutineDispatcher
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.withContext
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
@@ -64,6 +63,7 @@ import org.greenrobot.eventbus.ThreadMode
 import org.slf4j.LoggerFactory
 import java.io.Closeable
 import java.io.File
+import java.util.concurrent.Executors
 
 /**
  * A view that handles opened code editor.
@@ -89,8 +89,10 @@ class CodeEditorView(
    * read from or written to at a time, but not both. If in future we add support for anything like
    * that, the number of thread should probably be increased.
    */
-  @OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class)
-  private val readWriteContext = newSingleThreadContext("CodeEditorView")
+  private val readWriteContext: ExecutorCoroutineDispatcher =
+    Executors.newSingleThreadExecutor { runnable ->
+      Thread(runnable, "CodeEditorView")
+    }.asCoroutineDispatcher()
 
   private val binding: LayoutCodeEditorBinding
     get() = checkNotNull(_binding) { "Binding has been destroyed" }
@@ -493,6 +495,6 @@ class CodeEditorView(
       release()
     }
 
-    readWriteContext.use { }
+    readWriteContext.close()
   }
 }

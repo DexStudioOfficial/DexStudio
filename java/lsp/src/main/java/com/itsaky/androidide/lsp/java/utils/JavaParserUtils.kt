@@ -589,9 +589,9 @@ object JavaParserUtils {
     if (type.isTypeParameter) {
       val typeParameter = type.asTypeParameter()
       if (typeParameter!!.typeBound.isNonEmpty) {
-        val first = typeParameter.typeBound.first
-        if (first!!.isPresent) {
-          return ArrayType(first.get())
+        val first = typeParameter.typeBound.firstOrNull()
+        if (first != null) {
+          return ArrayType(first)
         }
       }
     }
@@ -602,9 +602,9 @@ object JavaParserUtils {
     if (type.isTypeParameter) {
       val typeParameter = type.asTypeParameter()
       if (typeParameter!!.typeBound.isNonEmpty) {
-        val first = typeParameter.typeBound.first
-        if (first!!.isPresent) {
-          return first.get()
+        val first = typeParameter.typeBound.firstOrNull()
+        if (first != null) {
+          return first
         }
       }
     }
@@ -617,22 +617,19 @@ object JavaParserUtils {
       return type
     }
 
-    val first = typeArguments.get().first
-    if (!first!!.isPresent || !first.get().isTypeParameter) {
+    val first = typeArguments.get().firstOrNull()
+    if (first == null || !first.isTypeParameter) {
       return type
     }
 
-    val typeBound = first.get().asTypeParameter().typeBound
+    val typeBound = first.asTypeParameter().typeBound
     if (!typeBound!!.isNonEmpty) {
       return type
     }
 
-    val first1 = typeBound.first
-    if (!first1!!.isPresent) {
-      return type
-    }
+    val first1 = typeBound.firstOrNull() ?: return type
 
-    type.asClassOrInterfaceType().setTypeArguments(first1.get())
+    type.asClassOrInterfaceType().setTypeArguments(first1)
     return type
   }
 

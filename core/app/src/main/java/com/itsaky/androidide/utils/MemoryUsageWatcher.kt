@@ -27,16 +27,16 @@ import com.itsaky.androidide.app.BaseApplication
 import com.itsaky.androidide.tasks.cancelIfActive
 import com.termux.shared.reflection.ReflectionUtils
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -49,8 +49,10 @@ class MemoryUsageWatcher(
   private val updateInterval: Long = DEFAULT_UPDATE_INTERVAL
 ) {
 
-  @OptIn(ExperimentalCoroutinesApi::class, DelicateCoroutinesApi::class)
-  private val coroutineDispatcher = newSingleThreadContext("MemoryUsageWatcher")
+  private val coroutineDispatcher: ExecutorCoroutineDispatcher =
+    Executors.newSingleThreadExecutor { runnable ->
+      Thread(runnable, "MemoryUsageWatcher")
+    }.asCoroutineDispatcher()
   private val coroutineScope = CoroutineScope(coroutineDispatcher)
   private val memoryUsage = ConcurrentHashMap<Int, ProcessMemoryInfo>()
   private val watching = AtomicBoolean(false)

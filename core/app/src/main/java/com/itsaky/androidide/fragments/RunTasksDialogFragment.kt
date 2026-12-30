@@ -206,8 +206,10 @@ class RunTasksDialogFragment : BottomSheetDialogFragment() {
     val height = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
       activity?.windowManager?.currentWindowMetrics?.bounds?.height()!!
     } else {
-      val displayMetrics = DisplayMetrics()
-      activity?.windowManager?.defaultDisplay?.getMetrics(displayMetrics)
+      @Suppress("DEPRECATION")
+      val displayMetrics = DisplayMetrics().also {
+        activity?.windowManager?.defaultDisplay?.getMetrics(it)
+      }
       displayMetrics.heightPixels
     }
     return height

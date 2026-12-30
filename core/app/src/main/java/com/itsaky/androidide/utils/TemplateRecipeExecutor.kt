@@ -51,8 +51,10 @@ class TemplateRecipeExecutor : RecipeExecutor {
   }
 
   override fun copyAsset(path: String, dest: File) {
-    openAsset(path).use {
-      it.copyTo(dest.outputStream())
+    openAsset(path).use { input ->
+      dest.outputStream().use { output ->
+        input.copyTo(output)
+      }
     }
   }
 

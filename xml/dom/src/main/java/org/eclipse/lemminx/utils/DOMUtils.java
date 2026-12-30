@@ -11,7 +11,7 @@
 *******************************************************************************/
 package org.eclipse.lemminx.utils;
 
-import java.net.URL;
+import java.net.URI;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -132,7 +132,7 @@ public class DOMUtils {
 	 */
 	public static DOMDocument loadDocument(String documentURI, URIResolverExtensionManager resolverExtensionManager) {
 		try {
-			return DOMParser.getInstance().parse(IOUtils.convertStreamToString(new URL(documentURI).openStream()),
+			return DOMParser.getInstance().parse(IOUtils.convertStreamToString(URI.create(documentURI).toURL().openStream()),
 					documentURI, resolverExtensionManager);
 		} catch (Exception e) {
 			LOGGER.log(Level.SEVERE, "Error while loading XML Schema '" + documentURI + "'.", e);

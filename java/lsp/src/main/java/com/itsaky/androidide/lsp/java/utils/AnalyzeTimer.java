@@ -18,6 +18,7 @@
 package com.itsaky.androidide.lsp.java.utils;
 
 import android.os.Handler;
+import android.os.Looper;
 import androidx.annotation.NonNull;
 import java.util.Objects;
 
@@ -40,7 +41,7 @@ public class AnalyzeTimer {
    * @param timerCallback The callback that will be invoked after the timer has ended.
    */
   public AnalyzeTimer(@NonNull Runnable timerCallback) {
-    this.timerHandler = new Handler();
+    this.timerHandler = new Handler(Looper.getMainLooper());
     this.interval = DEFAULT_INTERVAL;
     this.timerCallback = timerCallback;
 
