@@ -16,6 +16,7 @@
  */
 package com.itsaky.androidide.app
 
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
@@ -46,7 +47,8 @@ abstract class BaseIDEActivity : AppCompatActivity() {
   val activityScope = CoroutineScope(Dispatchers.Default)
 
   override fun onCreate(savedInstanceState: Bundle?) {
-    if (enableSystemBarTheming) {
+    if (enableSystemBarTheming && Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+      @Suppress("DEPRECATION")
       window?.apply {
         navigationBarColor = this@BaseIDEActivity.navigationBarColor
         statusBarColor = this@BaseIDEActivity.statusBarColor

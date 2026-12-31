@@ -115,6 +115,8 @@ object AndroidModulePropertyCopier {
     return new
   }
 
+  // Retain legacy test source providers for AGP 7.x-8.x compatibility
+  @Suppress("DEPRECATION")
   fun copy(container: SourceSetContainer): DefaultSourceSetContainer {
     return DefaultSourceSetContainer().apply {
       androidTestSourceProvider = copy(container.androidTestSourceProvider)

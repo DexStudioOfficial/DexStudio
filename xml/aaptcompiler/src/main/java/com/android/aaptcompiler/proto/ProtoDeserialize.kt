@@ -393,11 +393,13 @@ fun deserializeBinPrimitiveFromPb(
       Pair(ResValue.DataType.INT_COLOR_RGB4, primitive.getColorRgb4Value())
 
     Resources.Primitive.OneofValueCase.DIMENSION_VALUE_DEPRECATED -> {
+      @Suppress("DEPRECATION")
       val float = primitive.getDimensionValueDeprecated()
       Pair(ResValue.DataType.DIMENSION, float.toRawBits())
     }
 
     Resources.Primitive.OneofValueCase.FRACTION_VALUE_DEPRECATED -> {
+      @Suppress("DEPRECATION")
       val float = primitive.getFractionValueDeprecated()
       Pair(ResValue.DataType.FRACTION, float.toRawBits())
     }

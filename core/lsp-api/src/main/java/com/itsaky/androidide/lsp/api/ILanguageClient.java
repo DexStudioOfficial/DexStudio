@@ -68,17 +68,6 @@ public interface ILanguageClient {
   }
 
   /**
-   * Perform the given code action.
-   *
-   * @param file       The file in which the given action must be performed.
-   * @param actionItem The action item describing the action.
-   */
-  @Deprecated
-  default void performCodeAction(File file, CodeActionItem actionItem) {
-    performCodeAction(actionItem);
-  }
-
-  /**
    * Notification sent by the language server to tell the client that it should open the given file
    * and select the range from the params.
    *

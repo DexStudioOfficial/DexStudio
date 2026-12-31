@@ -95,18 +95,6 @@ public class ReaderInputStream extends InputStream {
   private boolean endOfInput;
 
   /**
-   * Constructs a new {@link ReaderInputStream} that uses the default character encoding with a
-   * default input buffer size of {@value #DEFAULT_BUFFER_SIZE} characters.
-   *
-   * @param reader the target {@link Reader}
-   * @deprecated 2.5 use {@link #ReaderInputStream(Reader, Charset)} instead
-   */
-  @Deprecated
-  public ReaderInputStream(final Reader reader) {
-    this(reader, Charset.defaultCharset());
-  }
-
-  /**
    * Constructs a new {@link ReaderInputStream} with a default input buffer size of {@value
    * #DEFAULT_BUFFER_SIZE} characters.
    *

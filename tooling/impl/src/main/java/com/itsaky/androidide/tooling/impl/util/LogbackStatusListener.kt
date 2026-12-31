@@ -19,7 +19,7 @@ package com.itsaky.androidide.tooling.impl.util
 
 import ch.qos.logback.core.status.Status
 import ch.qos.logback.core.status.StatusListener
-import ch.qos.logback.core.util.StatusPrinter
+import ch.qos.logback.core.util.StatusPrinter2
 import com.itsaky.androidide.tooling.api.messages.LogMessageParams
 import com.itsaky.androidide.tooling.impl.Main
 
@@ -27,6 +27,8 @@ import com.itsaky.androidide.tooling.impl.Main
  * @author Akash Yadav
  */
 class LogbackStatusListener : StatusListener {
+
+  private val statusPrinter = StatusPrinter2()
 
   companion object {
 
@@ -44,7 +46,7 @@ class LogbackStatusListener : StatusListener {
     status ?: return
     val sb = StringBuilder(256)
     val client = Main.client
-    StatusPrinter.buildStr(sb, "", status)
+    statusPrinter.buildStr(sb, "", status)
 
     client?.logMessage(
       LogMessageParams(

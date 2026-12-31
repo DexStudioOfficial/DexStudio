@@ -47,6 +47,7 @@ class DefaultAndroidArtifact : AndroidArtifact, Serializable {
   override var generatedSourceFolders: Collection<File> = emptyList()
   override var ideSetupTaskNames: Set<String> = emptySet()
   override var targetSdkVersionOverride: DefaultApiVersion? = null
+  @Deprecated("Deprecated in AGP builder-model")
   override var modelSyncFiles: Collection<Void> = emptyList()
   override var privacySandboxSdkInfo: PrivacySandboxSdkInfo? = null
   override var desugaredMethodsFiles: Collection<File> = emptyList()

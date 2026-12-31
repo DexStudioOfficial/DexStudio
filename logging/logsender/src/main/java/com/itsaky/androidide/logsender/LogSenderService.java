@@ -26,6 +26,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.content.res.Resources;
+import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Build.VERSION;
 import android.os.Build.VERSION_CODES;
@@ -151,21 +152,14 @@ public class LogSenderService extends Service {
   private Notification buildNotification() {
     Resources res = getResources();
 
-    // Set notification priority
-    // If holding a wake or wifi lock consider the notification of high priority since it's using power,
-    // otherwise use a low priority
-    int priority = Notification.PRIORITY_LOW;
-
     // Build the notification
-    final Builder builder = new Builder(this);
+    final Builder builder =
+        VERSION.SDK_INT >= VERSION_CODES.O
+            ? new Builder(this, NOTIFICATION_CHANNEL_ID)
+            : createLegacyNotificationBuilder();
     builder.setContentTitle(NOTIFICATION_TITLE);
     builder.setContentText(NOTIFICATION_TEXT);
     builder.setStyle(new BigTextStyle().bigText(NOTIFICATION_TEXT));
-    builder.setPriority(priority);
-
-    if (VERSION.SDK_INT >= VERSION_CODES.O) {
-      builder.setChannelId(NOTIFICATION_CHANNEL_ID);
-    }
 
     if (VERSION.SDK_INT >= VERSION_CODES.JELLY_BEAN_MR1) {
       builder.setShowWhen(false);
@@ -181,10 +175,35 @@ public class LogSenderService extends Service {
 
     // Set Exit button action
     Intent exitIntent = new Intent(this, LogSenderService.class).setAction(ACTION_STOP_SERVICE);
-    builder.addAction(android.R.drawable.ic_delete,
-        res.getString(R.string.notification_action_exit),
-        PendingIntent.getService(this, 0, exitIntent, PendingIntent.FLAG_IMMUTABLE));
+    int pendingFlags = VERSION.SDK_INT >= VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0;
+    PendingIntent exitPendingIntent =
+        PendingIntent.getService(this, 0, exitIntent, pendingFlags);
+    if (VERSION.SDK_INT >= VERSION_CODES.M) {
+      builder.addAction(
+          new Notification.Action.Builder(
+                  Icon.createWithResource(this, android.R.drawable.ic_delete),
+                  res.getString(R.string.notification_action_exit),
+                  exitPendingIntent)
+              .build());
+    } else {
+      addLegacyAction(builder, exitPendingIntent, res);
+    }
 
     return builder.build();
+  }
+
+  @SuppressWarnings("deprecation")
+  private Builder createLegacyNotificationBuilder() {
+    // If holding a wake or wifi lock consider the notification of high priority since it's using power,
+    // otherwise use a low priority
+    return new Builder(this).setPriority(Notification.PRIORITY_LOW);
+  }
+
+  @SuppressWarnings("deprecation")
+  private void addLegacyAction(Builder builder, PendingIntent exitPendingIntent, Resources res) {
+    builder.addAction(
+        android.R.drawable.ic_delete,
+        res.getString(R.string.notification_action_exit),
+        exitPendingIntent);
   }
 }

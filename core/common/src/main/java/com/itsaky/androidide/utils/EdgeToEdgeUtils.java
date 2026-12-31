@@ -150,20 +150,28 @@ public class EdgeToEdgeUtils {
 
     WindowCompat.setDecorFitsSystemWindows(window, !edgeToEdgeEnabled);
 
-    int color = statusBarColor != null ? statusBarColor
+    int statusColor = statusBarColor != null ? statusBarColor
         : getStatusBarColor(window.getContext(), edgeToEdgeEnabled);
-    window.setStatusBarColor(color);
+    int navColor = navBarColor != null ? navBarColor
+        : getNavigationBarColor(window.getContext(), edgeToEdgeEnabled);
+    if (VERSION.SDK_INT < VERSION_CODES.VANILLA_ICE_CREAM) {
+      setSystemBarColors(window, statusColor, navColor);
+    }
     setLightStatusBar(
         window,
-        isUsingLightSystemBar(color, isColorLight(statusBarOverlapBackgroundColor)));
+        isUsingLightSystemBar(statusColor, isColorLight(statusBarOverlapBackgroundColor)));
 
-    color = navBarColor != null ? navBarColor
-        : getNavigationBarColor(window.getContext(), edgeToEdgeEnabled);
-    window.setNavigationBarColor(color);
     setLightNavigationBar(
         window,
         isUsingLightSystemBar(
-            color, isColorLight(navigationBarOverlapBackgroundColor)));
+            navColor, isColorLight(navigationBarOverlapBackgroundColor)));
+  }
+
+  @SuppressWarnings("deprecation")
+  private static void setSystemBarColors(@NonNull Window window, int statusBarColor,
+      int navigationBarColor) {
+    window.setStatusBarColor(statusBarColor);
+    window.setNavigationBarColor(navigationBarColor);
   }
 
   /**
@@ -192,6 +200,7 @@ public class EdgeToEdgeUtils {
     insetsController.setAppearanceLightNavigationBars(isLight);
   }
 
+  @SuppressWarnings("deprecation")
   private static int getStatusBarColor(Context context, boolean isEdgeToEdgeEnabled) {
     if (isEdgeToEdgeEnabled) {
       return TRANSPARENT;
@@ -199,6 +208,7 @@ public class EdgeToEdgeUtils {
     return MaterialColors.getColor(context, android.R.attr.statusBarColor, Color.BLACK);
   }
 
+  @SuppressWarnings("deprecation")
   private static int getNavigationBarColor(Context context, boolean isEdgeToEdgeEnabled) {
     // Light navigation bars are only supported on O_MR1+. So we need to use a translucent black
     // navigation bar instead to ensure the text/icon contrast of it.

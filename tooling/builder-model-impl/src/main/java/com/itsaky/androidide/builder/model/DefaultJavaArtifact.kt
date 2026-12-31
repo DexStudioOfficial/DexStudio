@@ -25,6 +25,7 @@ import java.io.Serializable
 class DefaultJavaArtifact : JavaArtifact, Serializable {
 
   private val serialVersionUID = 1L
+  @Deprecated("Deprecated in AGP builder-model")
   override var modelSyncFiles: Collection<Void> = emptyList()
 
   override var assembleTaskName: String = ""

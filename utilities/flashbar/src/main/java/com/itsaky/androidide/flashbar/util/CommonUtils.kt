@@ -14,6 +14,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.Window
+import android.view.WindowInsets
 import android.view.WindowManager
 import com.itsaky.androidide.flashbar.util.NavigationBarPosition.BOTTOM
 import com.itsaky.androidide.flashbar.util.NavigationBarPosition.LEFT
@@ -52,9 +53,20 @@ internal fun Activity.getNavigationBarPosition(): NavigationBarPosition {
 }
 
 internal fun Activity.getNavigationBarSizeInPx(): Int {
+  val navigationBarPosition = getNavigationBarPosition()
+  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+    val insets = windowManager.currentWindowMetrics.windowInsets
+      .getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars())
+    return when (navigationBarPosition) {
+      LEFT -> insets.left
+      RIGHT -> insets.right
+      TOP -> insets.top
+      BOTTOM -> insets.bottom
+    }
+  }
+
   val realScreenSize = getRealScreenSize()
   val appUsableScreenSize = getAppUsableScreenSize()
-  val navigationBarPosition = getNavigationBarPosition()
 
   return if (navigationBarPosition == LEFT || navigationBarPosition == RIGHT) {
     realScreenSize.x - appUsableScreenSize.x
@@ -78,13 +90,14 @@ internal fun Context.convertPxToDp(px: Int): Int {
   return (px / (resources.displayMetrics.xdpi / DisplayMetrics.DENSITY_DEFAULT)).roundToInt()
 }
 
+@Suppress("DEPRECATION")
 private fun Activity.getRealScreenSize(): Point {
   val windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
   val defaultDisplay =
     if (Build.VERSION.SDK_INT >= 30) {
       display
     } else {
-      @Suppress("DEPRECATION") windowManager.defaultDisplay
+      windowManager.defaultDisplay
     }
 
   val size = Point()
@@ -92,6 +105,7 @@ private fun Activity.getRealScreenSize(): Point {
   return size
 }
 
+@Suppress("DEPRECATION")
 private fun Activity.getAppUsableScreenSize(): Point {
   val windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
   val defaultDisplay = windowManager.defaultDisplay
