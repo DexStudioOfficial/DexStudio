@@ -46,7 +46,8 @@ object SigningKeyUtils {
     signingKey.parentFile.mkdirs()
 
     getEnvOrProp(key = KEY_BIN, warn = false)?.also { bin ->
-      val contents = Base64.getDecoder().decode(bin)
+      val normalized = bin.filterNot(Char::isWhitespace)
+      val contents = Base64.getDecoder().decode(normalized)
       signingKey.writeBytes(contents)
       return
     }
